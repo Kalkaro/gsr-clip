@@ -1,6 +1,6 @@
 # gsr-clip
 
-Minimal Nix flake wrapper around `gpu-screen-recorder` and `gsr-cli` for instant replay clipping on Wayland/X11 with a click-through QuickShell checkmark overlay and chime SFX.
+Minimal Nix flake wrapper around `gpu-screen-recorder` and `gsr-cli` for instant replay clipping on Wayland/X11 with a click-through QuickShell checkmark overlay and SFX.
 
 ## Usage
 
@@ -21,19 +21,16 @@ Minimal Nix flake wrapper around `gpu-screen-recorder` and `gsr-cli` for instant
 }
 ```
 
-NixOS module (daemon + `gpu-screen-recorder` wrapper):
+NixOS module (enables `programs.gpu-screen-recorder` and the `gsr-kms-server` setcap wrapper):
 ```nix
 { inputs, ... }: {
   imports = [ inputs.gsr-clip.nixosModules.default ];
 
-  programs.gsr-clip = {
-    enable = true;
-    monitor = "HDMI-A-1";
-  };
+  programs.gsr-clip.enable = true;
 }
 ```
 
-Home Manager module (overlay colors, animation, SFX):
+Home Manager module (package, `gsr-clip` user daemon, overlay colors, animation, SFX):
 ```nix
 { inputs, ... }: {
   imports = [ inputs.gsr-clip.homeModules.default ];
@@ -41,6 +38,7 @@ Home Manager module (overlay colors, animation, SFX):
   programs.gsr-clip = {
     enable = true;
     stylix.enable = true;
+    monitor = "HDMI-A-1";
     animation = "draw";
     backgroundColor = null;
     borderColor = null;

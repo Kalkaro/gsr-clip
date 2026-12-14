@@ -32,12 +32,23 @@ self: {
     size = integer 36 128 56 "Badge width and height in pixels.";
     marginRight = integer 0 200 24 "Gap from the right screen edge in pixels.";
     marginBottom = integer 0 200 24 "Gap from the bottom screen edge in pixels.";
-    monitor = option (types.nullOr types.str) null "Target monitor output name. Null follows the focused monitor.";
+    monitor = option (types.nullOr types.str) null "Target monitor output name. Null records screen and overlays the focused monitor.";
     animation = option (types.enum ["draw" "ring" "spring" "ripple" "slide"]) "draw" "Checkmark animation variation.";
     soundEnabled = flag true "Play a confirmation sound effect when a clip is saved.";
     sound = option (types.enum ["chime" "pop" "shutter" "marimba" "bell" "plop" "chord" "tick" "sparkle" "thock"]) "chime" "Built-in sound effect preset.";
     soundFile = option (types.nullOr (types.either types.path types.str)) null "Custom audio file to play. Overrides sound when set.";
     soundVolume = number 0 1 0.25 "Playback volume passed to pw-play.";
+  };
+
+  daemonOptions = {
+    autostart = flag true "Start the replay buffer daemon automatically with graphical-session.target.";
+    fps = integer 1 240 60 "Replay capture frame rate.";
+    seconds = integer 2 86400 60 "Replay buffer duration in seconds.";
+    codec = option nonEmpty "hevc" "Video codec passed to gpu-screen-recorder.";
+    audio = option nonEmpty "default_output" "Audio source passed to gpu-screen-recorder.";
+    bitrateMode = option (types.enum ["auto" "qp" "vbr" "cbr"]) "cbr" "Bitrate mode passed to gpu-screen-recorder.";
+    quality = option nonEmpty "30000" "Quality preset or bitrate in kbps passed to gpu-screen-recorder.";
+    outputDir = option nonEmpty "%h/Videos/Clips" "Directory where saved clips are written.";
   };
 
   settings =
@@ -49,14 +60,15 @@ self: {
 in {
   options.programs.gsr-clip =
     overlayOptions
+    // daemonOptions
     // {
-      enable = mkEnableOption "gsr-clip QuickShell checkmark overlay configuration";
+      enable = mkEnableOption "gsr-clip replay buffer daemon and QuickShell checkmark overlay";
 
       package = mkOption {
-        type = types.nullOr types.package;
-        default = null;
-        defaultText = literalExpression "null";
-        description = "Optional gsr-clip package to install in Home Manager. Null lets the NixOS module provide it.";
+        type = types.package;
+        default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        defaultText = literalExpression "gsr-clip.packages.\${pkgs.stdenv.hostPlatform.system}.default";
+        description = "The gsr-clip package to install.";
       };
 
       colors = mkOption {
@@ -79,7 +91,37 @@ in {
         message = "programs.gsr-clip.stylix.enable requires the Stylix Home Manager module and stylix.enable = true.";
       }
     ];
-    home.packages = lib.optional (cfg.package != null) cfg.package;
+    home.packages = [cfg.package];
     xdg.configFile."gsr-clip/config.json".text = builtins.toJSON settings;
+
+    systemd.user.services.gsr-clip = mkIf cfg.autostart {
+      Unit = {
+        Description = "GPU Screen Recorder replay buffer";
+        PartOf = ["graphical-session.target"];
+        After = [
+          "graphical-session.target"
+          "pipewire.service"
+        ];
+      };
+
+      Service = {
+        Type = "simple";
+        ExecStart = "${cfg.package}/bin/gsr-clip daemon";
+        Restart = "on-failure";
+        RestartSec = 2;
+        Environment = [
+          "GSR_CLIP_MONITOR=${if cfg.monitor != null then cfg.monitor else "screen"}"
+          "GSR_CLIP_FPS=${toString cfg.fps}"
+          "GSR_CLIP_SECONDS=${toString cfg.seconds}"
+          "GSR_CLIP_CODEC=${cfg.codec}"
+          "GSR_CLIP_AUDIO=${cfg.audio}"
+          "GSR_CLIP_BITRATE_MODE=${cfg.bitrateMode}"
+          "GSR_CLIP_QUALITY=${cfg.quality}"
+          "GSR_CLIP_DIR=${cfg.outputDir}"
+        ];
+      };
+
+      Install.WantedBy = ["graphical-session.target"];
+    };
   };
 }
