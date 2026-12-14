@@ -1,51 +1,53 @@
+<div align="center">
+
 # gsr-clip
 
-Minimal Nix flake wrapper around `gpu-screen-recorder` and `gsr-cli` for instant replay clipping on Wayland/X11 with a click-through QuickShell checkmark overlay and SFX.
+Instant replay clip saver for `gpu-screen-recorder` with a QuickShell checkmark overlay and SFX.
 
-## Usage
+</div>
 
-- `gsr-clip daemon` — run the 60s RAM replay buffer (saves to `~/Videos/Clips`)
-- `gsr-clip` (or `gsr-clip 30`) — save the replay buffer and show the animated checkmark overlay + SFX
-- `gsr-clip preview [draw|ring|spring|ripple|slide|1-5|all]` — preview animations in the bottom-right corner
-- `gsr-clip preview-sfx [chime|pop|shutter|marimba|bell|plop|chord|tick|sparkle|thock|1-10|all]` — preview built-in sound effects
-- `gsr-clip status` / `gsr-clip stop` — check or stop the running replay daemon
+## Run
+
+```sh
+nix run github:Kalkaro/gsr-clip -- daemon
+nix run github:Kalkaro/gsr-clip
+```
+
+## Use
+
+```sh
+gsr-clip                      # save replay buffer to ~/Videos/Clips
+gsr-clip 30                   # save last 30 seconds
+gsr-clip daemon               # run 60s RAM replay buffer
+gsr-clip preview [1-5|all]    # preview animations (draw, ring, spring, ripple, slide)
+gsr-clip preview-sfx [1-10|all]
+gsr-clip status | stop
+```
 
 ## NixOS + Home Manager
 
 ```nix
-{
-  inputs.gsr-clip = {
-    url = "github:Kalkaro/gsr-clip";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
-}
+inputs.gsr-clip = {
+  url = "github:Kalkaro/gsr-clip";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
 ```
 
-NixOS module (enables `programs.gpu-screen-recorder` and the `gsr-kms-server` setcap wrapper):
 ```nix
-{ inputs, ... }: {
-  imports = [ inputs.gsr-clip.nixosModules.default ];
-
-  programs.gsr-clip.enable = true;
-}
+# NixOS (enables gpu-screen-recorder + gsr-kms-server wrapper)
+imports = [ inputs.gsr-clip.nixosModules.default ];
+programs.gsr-clip.enable = true;
 ```
 
-Home Manager module (package, `gsr-clip` user daemon, overlay colors, animation, SFX):
 ```nix
-{ inputs, ... }: {
-  imports = [ inputs.gsr-clip.homeModules.default ];
-
-  programs.gsr-clip = {
-    enable = true;
-    stylix.enable = true;
-    monitor = "HDMI-A-1";
-    mic = true;
-    animation = "draw";
-    backgroundColor = null;
-    borderColor = null;
-    checkmarkColor = null;
-    sound = "tick";
-    soundVolume = 0.25;
-  };
-}
+# Home Manager (daemon, colors, animation, SFX)
+imports = [ inputs.gsr-clip.homeModules.default ];
+programs.gsr-clip = {
+  enable = true;
+  stylix.enable = true;
+  monitor = "HDMI-A-1";
+  mic = true;
+  animation = "draw";
+  sound = "tick";
+};
 ```
