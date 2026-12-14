@@ -259,6 +259,7 @@ in
           -r "''${GSR_CLIP_SECONDS:-60}" \
           -replay-storage ram \
           -restart-replay-on-save "$restart_on_save" \
+          -exclude-metadata yes \
           -o "$out_dir" \
           -ipc "$sock" \
           "$@"
