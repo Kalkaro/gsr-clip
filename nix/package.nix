@@ -3,7 +3,6 @@
   gpu-screen-recorder,
   jq,
   lib,
-  libnotify,
   pipewire,
   python3,
   quickshell,
@@ -46,7 +45,6 @@ in
       coreutils
       gpu-screen-recorder
       jq
-      libnotify
       pipewire
       quickshell
     ];
@@ -211,8 +209,7 @@ in
         fi
 
         if ! gsr-cli -ipc "$sock" status >/dev/null 2>&1; then
-          notify-send --urgency=critical --icon=dialog-error \
-            "Clip failed" "Replay buffer is not running"
+          printf 'Replay buffer is not running\n' >&2
           exit 1
         fi
 
@@ -223,9 +220,7 @@ in
           printf '%s\n' "$saved"
         else
           err="$(cat "$err_file")"
-          notify-send --urgency=critical --icon=dialog-error \
-            "Clip failed" "''${err:-Unable to save replay}"
-          printf '%s\n' "$err" >&2
+          printf '%s\n' "''${err:-Unable to save replay}" >&2
           exit 1
         fi
       }
