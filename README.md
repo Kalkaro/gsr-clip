@@ -39,6 +39,7 @@ Home Manager module (package, `gsr-clip` user daemon, overlay colors, animation,
     enable = true;
     stylix.enable = true;
     monitor = "HDMI-A-1";
+    mic = true;
     animation = "draw";
     backgroundColor = null;
     borderColor = null;

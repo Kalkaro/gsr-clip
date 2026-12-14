@@ -226,6 +226,23 @@ in
       }
 
       run_daemon() {
+        local audio="''${GSR_CLIP_AUDIO:-default_output}"
+        local mic="''${GSR_CLIP_MIC:-false}"
+        local mic_source="''${GSR_CLIP_MIC_SOURCE:-default_input}"
+        local separate_mic="''${GSR_CLIP_SEPARATE_MIC_TRACK:-false}"
+        local restart_on_save="''${GSR_CLIP_RESTART_ON_SAVE:-no}"
+        local -a audio_args=()
+
+        if [[ "$mic" == "true" || "$mic" == "1" ]]; then
+          if [[ "$separate_mic" == "true" || "$separate_mic" == "1" ]]; then
+            audio_args=(-a "$audio" -a "$mic_source")
+          else
+            audio_args=(-a "$audio|$mic_source")
+          fi
+        else
+          audio_args=(-a "$audio")
+        fi
+
         mkdir -p "$out_dir"
         if ! gsr-cli -ipc "$sock" status >/dev/null 2>&1; then
           rm -f "$sock"
@@ -236,11 +253,12 @@ in
           -f "''${GSR_CLIP_FPS:-60}" \
           -c "''${GSR_CLIP_CONTAINER:-mp4}" \
           -k "''${GSR_CLIP_CODEC:-hevc}" \
-          -a "''${GSR_CLIP_AUDIO:-default_output}" \
+          "''${audio_args[@]}" \
           -bm "''${GSR_CLIP_BITRATE_MODE:-cbr}" \
           -q "''${GSR_CLIP_QUALITY:-30000}" \
           -r "''${GSR_CLIP_SECONDS:-60}" \
           -replay-storage ram \
+          -restart-replay-on-save "$restart_on_save" \
           -o "$out_dir" \
           -ipc "$sock" \
           "$@"

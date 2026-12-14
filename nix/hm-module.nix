@@ -45,7 +45,11 @@ self: {
     fps = integer 1 240 60 "Replay capture frame rate.";
     seconds = integer 2 86400 60 "Replay buffer duration in seconds.";
     codec = option nonEmpty "hevc" "Video codec passed to gpu-screen-recorder.";
-    audio = option nonEmpty "default_output" "Audio source passed to gpu-screen-recorder.";
+    audio = option nonEmpty "default_output" "Desktop audio source passed to gpu-screen-recorder.";
+    mic = flag false "Include microphone audio in saved clips.";
+    micSource = option nonEmpty "default_input" "Microphone source passed to gpu-screen-recorder when mic is enabled.";
+    separateMicTrack = flag false "Record microphone on a separate audio track instead of mixing with desktop audio.";
+    restartReplayOnSave = flag false "Clear the replay buffer after saving a clip.";
     bitrateMode = option (types.enum ["auto" "qp" "vbr" "cbr"]) "cbr" "Bitrate mode passed to gpu-screen-recorder.";
     quality = option nonEmpty "30000" "Quality preset or bitrate in kbps passed to gpu-screen-recorder.";
     outputDir = option nonEmpty "%h/Videos/Clips" "Directory where saved clips are written.";
@@ -115,6 +119,10 @@ in {
           "GSR_CLIP_SECONDS=${toString cfg.seconds}"
           "GSR_CLIP_CODEC=${cfg.codec}"
           "GSR_CLIP_AUDIO=${cfg.audio}"
+          "GSR_CLIP_MIC=${lib.boolToString cfg.mic}"
+          "GSR_CLIP_MIC_SOURCE=${cfg.micSource}"
+          "GSR_CLIP_SEPARATE_MIC_TRACK=${lib.boolToString cfg.separateMicTrack}"
+          "GSR_CLIP_RESTART_ON_SAVE=${if cfg.restartReplayOnSave then "yes" else "no"}"
           "GSR_CLIP_BITRATE_MODE=${cfg.bitrateMode}"
           "GSR_CLIP_QUALITY=${cfg.quality}"
           "GSR_CLIP_DIR=${cfg.outputDir}"
