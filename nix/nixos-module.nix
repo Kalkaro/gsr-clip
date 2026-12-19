@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
   cfg = config.programs.gsr-clip;
@@ -10,6 +11,9 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    programs.gpu-screen-recorder.enable = true;
+    programs.gpu-screen-recorder = {
+      enable = true;
+      package = lib.mkDefault (import ./gpu-screen-recorder.nix pkgs);
+    };
   };
 }

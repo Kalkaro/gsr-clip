@@ -11,9 +11,10 @@
     forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
   in {
     packages = forAllSystems (pkgs: let
-      gsr-clip = pkgs.callPackage ./nix/package.nix {};
+      gpu-screen-recorder = import ./nix/gpu-screen-recorder.nix pkgs;
+      gsr-clip = pkgs.callPackage ./nix/package.nix {inherit gpu-screen-recorder;};
     in {
-      inherit gsr-clip;
+      inherit gsr-clip gpu-screen-recorder;
       default = gsr-clip;
     });
 
